@@ -158,16 +158,16 @@ type Dialog struct {
 	// LastMessageDate is the Unix time of the dialog's top message, the
 	// value to pass back as OffsetDate to continue the listing.
 	LastMessageDate int `json:"lastMessageDate,omitempty"`
-	// TopMessageID is the ID of that message, the OffsetID of the same
-	// cursor. Internal: the tools page by date alone.
-	TopMessageID int `json:"-"`
 	// Archived and Pinned are the server's own view of the dialog: whether
 	// it sits in the archive folder, and whether it is pinned there.
-	Archived    bool     `json:"archived,omitempty"`
-	Pinned      bool     `json:"pinned,omitempty"`
-	LastMessage *Message `json:"lastMessage,omitempty"`
-	IsChannel   bool     `json:"isChannel,omitempty"`
-	IsGroup     bool     `json:"isGroup,omitempty"`
+	Archived bool `json:"archived,omitempty"`
+	Pinned   bool `json:"pinned,omitempty"`
+	// TopMessageID is the ID of that message, the OffsetID of the same
+	// cursor. Internal: the tools page by date alone.
+	TopMessageID int      `json:"-"`
+	LastMessage  *Message `json:"lastMessage,omitempty"`
+	IsChannel    bool     `json:"isChannel,omitempty"`
+	IsGroup      bool     `json:"isGroup,omitempty"`
 }
 
 // GroupInfo holds detailed information about a group, supergroup or channel.
@@ -472,6 +472,13 @@ type DialogOpts struct {
 	OffsetID   int
 	OffsetPeer *InputPeer
 	Archived   bool
+}
+
+// DialogPage is one server page of the dialog list. Next is the request
+// for the page after it, cursor included, and nil once the list ended.
+type DialogPage struct {
+	Dialogs []Dialog
+	Next    *DialogOpts
 }
 
 // TopicOpts configures forum topic listing.

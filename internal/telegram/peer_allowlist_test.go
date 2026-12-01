@@ -22,6 +22,7 @@ type allowlistFake struct {
 	sendAs       []SendAsOption
 	contactUsers []User
 	statuses     []ContactStatus
+	publicChats  []PeerInfo
 }
 
 var errFakeUnknownUsername = errors.New("USERNAME_NOT_OCCUPIED")
@@ -47,8 +48,16 @@ func (fake *allowlistFake) ResolvePeer(_ context.Context, identifier string) (In
 	return resolveByID(numID), nil
 }
 
-func (fake *allowlistFake) GetDialogs(context.Context, DialogOpts) ([]Dialog, error) {
-	return fake.dialogs, nil
+func (fake *allowlistFake) GetDialogsPage(context.Context, DialogOpts) (DialogPage, error) {
+	return DialogPage{Dialogs: fake.dialogs}, nil
+}
+
+func (fake *allowlistFake) ListContacts(context.Context) ([]User, error) {
+	return fake.contactUsers, nil
+}
+
+func (fake *allowlistFake) SearchPublic(context.Context, string, int) ([]PeerInfo, error) {
+	return fake.publicChats, nil
 }
 
 func (fake *allowlistFake) GetSendAs(context.Context, InputPeer) ([]SendAsOption, error) {
@@ -197,18 +206,26 @@ func TestPeerAllowlist_RefusesAccountWideOperations(t *testing.T) {
 	_, searchErr := list.SearchGlobal(ctx, "x", &SearchGlobalOpts{})
 	_, foldersErr := list.GetFolders(ctx)
 	_, createErr := list.CreateFolder(ctx, "x", nil)
+	_, draftsErr := list.GetAllDrafts(ctx)
+	_, checkErr := list.CheckInvite(ctx, "https://t.me/+abc")
+	_, joinErr := list.JoinByInvite(ctx, "https://t.me/+abc")
+	_, importErr := list.ImportContacts(ctx, []PhoneContact{{Phone: "+10000000000"}})
+	_, privacyErr := list.GetPrivacy(ctx, "phone")
 
 	for name, err := range map[string]error{
 		"SearchGlobal":   searchErr,
 		"ClearAllDrafts": list.ClearAllDrafts(ctx),
+		"GetAllDrafts":   draftsErr,
 		"GetFolders":     foldersErr,
 		"CreateFolder":   createErr,
 		"EditFolder":     list.EditFolder(ctx, 1, "x", nil),
 		"DeleteFolder":   list.DeleteFolder(ctx, 1),
-		"ReorderFolders": list.ReorderFolders(ctx, []int{1}),
-		"SearchPublic":   second(list.SearchPublic(ctx, "x", 1)),
-		"CheckInvite":    second(list.CheckInvite(ctx, "+x")),
-		"JoinByInvite":   second(list.JoinByInvite(ctx, "+x")),
+		"ReorderFolders": list.ReorderFolders(ctx, []int{1, 2}),
+		"CheckInvite":    checkErr,
+		"JoinByInvite":   joinErr,
+		"ImportContacts": importErr,
+		"GetPrivacy":     privacyErr,
+		"SetPrivacy":     list.SetPrivacy(ctx, &PrivacyUpdate{Key: "phone", Value: "nobody"}),
 	} {
 		if !errors.Is(err, ErrAccountWideDisabled) {
 			t.Errorf("%s = %v, want ErrAccountWideDisabled", name, err)
@@ -226,6 +243,7 @@ func TestPeerAllowlist_FiltersContactListings(t *testing.T) {
 
 	for name, call := range map[string]func() ([]User, error){
 		"SearchContacts":     func() ([]User, error) { return list.SearchContacts(context.Background(), "x", 10) },
+		"ListContacts":       func() ([]User, error) { return list.ListContacts(context.Background()) },
 		"GetBlockedContacts": func() ([]User, error) { return list.GetBlockedContacts(context.Background(), 10) },
 	} {
 		users, err := call()
@@ -240,31 +258,18 @@ func TestPeerAllowlist_FiltersContactListings(t *testing.T) {
 	}
 }
 
-func second[T any](_ T, err error) error {
-	return err
-}
-
-type draftsFake struct {
-	allowlistFake
-}
-
-func (*draftsFake) GetAllDrafts(context.Context) ([]Draft, error) {
-	return []Draft{
-		{Peer: InputPeer{Type: PeerUser, ID: 100}, Text: "to friend"},
-		{Peer: InputPeer{Type: PeerUser, ID: 999}, Text: "to other"},
-	}, nil
-}
-
-func TestPeerAllowlist_FiltersDrafts(t *testing.T) {
-	fake := &draftsFake{allowlistFake: *newAllowlistFake()}
-	list := NewPeerAllowlist(fake, []string{"@friend"})
-
-	drafts, err := list.GetAllDrafts(context.Background())
-	if err != nil {
-		t.Fatalf("GetAllDrafts: %v", err)
+// A public search returns chats and users the caller never named.
+func TestPeerAllowlist_FiltersPublicSearch(t *testing.T) {
+	fake := newAllowlistFake()
+	fake.publicChats = []PeerInfo{
+		{Peer: InputPeer{Type: PeerChannel, ID: 42}},
+		{Peer: InputPeer{Type: PeerChannel, ID: 77}},
+		{Peer: InputPeer{Type: PeerUser, ID: 999}},
 	}
+	list := NewPeerAllowlist(fake, []string{"@team"})
 
-	if len(drafts) != 1 || drafts[0].Text != "to friend" {
-		t.Errorf("drafts = %+v, want only the one to the listed friend", drafts)
+	chats, err := list.SearchPublic(context.Background(), "x", 10)
+	if err != nil || len(chats) != 1 || chats[0].Peer.ID != 42 {
+		t.Errorf("SearchPublic = %+v, %v; want only the team channel", chats, err)
 	}
 }

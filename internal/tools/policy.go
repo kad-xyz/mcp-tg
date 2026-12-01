@@ -11,7 +11,9 @@ import (
 // the caller names, so TELEGRAM_ALLOWED_PEERS cannot scope them. They are
 // hidden whenever the allowlist is set; telegram.PeerAllowlist refuses the
 // client calls behind them as well, in case one is reached another way.
-// A new tool that reads or changes chats without taking a peer belongs here.
+// A new tool that reads or changes chats without taking a peer belongs here,
+// and so does one that reaches a chat by something other than a peer (an
+// invite link, a phone number).
 func accountWideTools() []*mcp.Tool {
 	return []*mcp.Tool{
 		MessagesSearchGlobalTool(),
@@ -21,9 +23,12 @@ func accountWideTools() []*mcp.Tool {
 		FoldersEditTool(),
 		FoldersDeleteTool(),
 		FoldersReorderTool(),
-		ChatsSearchPublicTool(),
+		DraftsListTool(),
 		GroupsInviteCheckTool(),
 		GroupsJoinInviteTool(),
+		ContactsImportTool(),
+		PrivacyGetTool(),
+		PrivacySetTool(),
 	}
 }
 

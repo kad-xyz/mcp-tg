@@ -88,6 +88,14 @@ func TestDialogsListHandler_ReportsLastMessageDate(t *testing.T) {
 	}
 }
 
+// A page that ends on a pinned chat yields an old cursor, so the description
+// warns about it next to the paging instructions.
+func TestDialogsListTool_WarnsAboutPinnedCursor(t *testing.T) {
+	if desc := DialogsListTool().Description; !strings.Contains(desc, "Pinned dialogs come first") {
+		t.Errorf("description does not warn about paging from a pinned dialog: %q", desc)
+	}
+}
+
 func TestDialogsListHandler_PassesArchived(t *testing.T) {
 	mock := &mockClient{}
 	handler := NewDialogsListHandler(mock)
@@ -104,14 +112,15 @@ func TestDialogsListHandler_PassesArchived(t *testing.T) {
 }
 
 // pagingDialogsClient serves a long dialog list a page at a time, after the
-// cursor's dialog, the way the wrapper does.
+// cursor's dialog, with the cursor of the next page while one is left, the
+// way the wrapper does.
 type pagingDialogsClient struct {
 	*mockClient
 
 	all []telegram.Dialog
 }
 
-func (p *pagingDialogsClient) GetDialogs(_ context.Context, opts telegram.DialogOpts) ([]telegram.Dialog, error) {
+func (p *pagingDialogsClient) GetDialogsPage(_ context.Context, opts telegram.DialogOpts) (telegram.DialogPage, error) {
 	start := 0
 
 	if opts.OffsetPeer != nil {
@@ -122,7 +131,17 @@ func (p *pagingDialogsClient) GetDialogs(_ context.Context, opts telegram.Dialog
 		}
 	}
 
-	return p.all[start:min(start+min(opts.Limit, 100), len(p.all))], nil
+	end := min(start+min(opts.Limit, 100), len(p.all))
+	page := telegram.DialogPage{Dialogs: p.all[start:end]}
+
+	if end < len(p.all) {
+		last := p.all[end-1]
+		next := opts
+		next.OffsetDate, next.OffsetID, next.OffsetPeer = last.LastMessageDate, last.TopMessageID, &last.Peer
+		page.Next = &next
+	}
+
+	return page, nil
 }
 
 // With TELEGRAM_ALLOWED_PEERS set, an allowed chat beyond the first source
@@ -148,13 +167,5 @@ func TestDialogsListHandler_AllowlistReachesPastTheFirstPage(t *testing.T) {
 	if structured.Count != 1 || structured.Dialogs[0].Peer != "1149" || structured.HasMore {
 		t.Errorf("count = %d, hasMore = %v, dialogs = %+v; want the one allowed chat and no more",
 			structured.Count, structured.HasMore, structured.Dialogs)
-	}
-}
-
-// A page that ends on a pinned chat yields an old cursor, so the description
-// warns about it next to the paging instructions.
-func TestDialogsListTool_WarnsAboutPinnedCursor(t *testing.T) {
-	if desc := DialogsListTool().Description; !strings.Contains(desc, "Pinned dialogs come first") {
-		t.Errorf("description does not warn about paging from a pinned dialog: %q", desc)
 	}
 }

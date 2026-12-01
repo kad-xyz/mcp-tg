@@ -103,14 +103,6 @@ type mockClient struct {
 	getSendAsCalls  int
 	resolvedQueries []string
 	lastStickerID   int64
-	// Account settings and contacts.
-	privacy           *telegram.PrivacySetting
-	lastPrivacyUpdate *telegram.PrivacyUpdate
-	profilePhotoGone  bool
-	importResult      *telegram.ImportResult
-	lastImported      []telegram.PhoneContact
-	lastSearchLimit   int
-	lastFolderOrder   []int
 	// Media extras.
 	lastVoicePath   string
 	lastVoiceOpts   telegram.VoiceOpts
@@ -122,6 +114,33 @@ type mockClient struct {
 	lastInlineQuery string
 	lastQueryID     int64
 	lastResultID    string
+
+	// Message utilities.
+	messageLink   string
+	lastThread    bool
+	readReceipts  []telegram.ReadReceipt
+	unpinAllTopic int
+	unpinAllCalls int
+	drafts        []telegram.Draft
+	lastContact   telegram.Contact
+	// Account settings and contacts.
+	privacy           *telegram.PrivacySetting
+	lastPrivacyUpdate *telegram.PrivacyUpdate
+	profilePhotoGone  bool
+	importResult      *telegram.ImportResult
+	lastImported      []telegram.PhoneContact
+	lastSearchLimit   int
+	lastFolderOrder   []int
+
+	// Bot keyboards and polls.
+	buttons      []telegram.MessageButton
+	press        *telegram.ButtonPress
+	lastPress    [2]int
+	botInfo      *telegram.BotInfo
+	poll         *telegram.Poll
+	lastPollOpts *telegram.PollOpts
+	lastVote     []int
+
 	// Group administration.
 	lastBan        [2]telegram.InputPeer
 	lastBanUntil   int
@@ -133,22 +152,6 @@ type mockClient struct {
 	lastAdminLog   telegram.AdminLogOpts
 	deletedTopic   int
 	photoDeleted   bool
-	// Message utilities.
-	messageLink   string
-	lastThread    bool
-	readReceipts  []telegram.ReadReceipt
-	unpinAllTopic int
-	unpinAllCalls int
-	drafts        []telegram.Draft
-	lastContact   telegram.Contact
-	// Bot keyboards and polls.
-	buttons      []telegram.MessageButton
-	press        *telegram.ButtonPress
-	lastPress    [2]int
-	botInfo      *telegram.BotInfo
-	poll         *telegram.Poll
-	lastPollOpts *telegram.PollOpts
-	lastVote     []int
 }
 
 // ResolvePeer answers with m.peer unless resolvePeerFn is set. Tools
@@ -733,6 +736,130 @@ func (m *mockClient) SetDefaultSendAs(
 	return m.err
 }
 
+func (m *mockClient) SendVoice(
+	_ context.Context, peer telegram.InputPeer, path string, opts *telegram.VoiceOpts,
+) (*telegram.Message, error) {
+	m.lastPeer = peer
+	m.lastVoicePath = path
+	m.lastVoiceOpts = *opts
+
+	return m.message, m.err
+}
+
+func (m *mockClient) GetMediaInfo(_ context.Context, peer telegram.InputPeer, _ int) (*telegram.MediaInfo, error) {
+	m.lastPeer = peer
+
+	return m.mediaInfo, m.err
+}
+
+func (m *mockClient) ViewMedia(
+	_ context.Context, peer telegram.InputPeer, _, maxBytes int,
+) (*telegram.ViewedImage, error) {
+	m.lastPeer = peer
+	m.lastViewLimit = maxBytes
+
+	return m.viewed, m.err
+}
+
+func (m *mockClient) InlineQuery(
+	_ context.Context, bot, peer telegram.InputPeer, query, _ string,
+) (*telegram.InlineResults, error) {
+	m.lastInlineBot = bot
+	m.lastPeer = peer
+	m.lastInlineQuery = query
+
+	return m.inlineResults, m.err
+}
+
+func (m *mockClient) SendInlineResult(
+	_ context.Context, peer telegram.InputPeer, queryID int64, resultID string, opts telegram.SendOpts,
+) (*telegram.Message, error) {
+	m.lastPeer = peer
+	m.lastQueryID = queryID
+	m.lastResultID = resultID
+	m.lastSendOpts = opts
+
+	return m.message, m.err
+}
+
+func (m *mockClient) UnpinAllMessages(_ context.Context, peer telegram.InputPeer, topicID int) error {
+	m.lastPeer = peer
+	m.unpinAllTopic = topicID
+	m.unpinAllCalls++
+
+	return m.err
+}
+
+func (m *mockClient) GetPrivacy(_ context.Context, key string) (*telegram.PrivacySetting, error) {
+	m.lastQuery = key
+
+	return m.privacy, m.err
+}
+
+func (m *mockClient) SetPrivacy(_ context.Context, update *telegram.PrivacyUpdate) error {
+	m.lastPrivacyUpdate = update
+
+	return m.err
+}
+
+func (m *mockClient) GetMessageLink(_ context.Context, peer telegram.InputPeer, _ int, thread bool) (string, error) {
+	m.lastPeer = peer
+	m.lastThread = thread
+
+	return m.messageLink, m.err
+}
+
+func (m *mockClient) GetMessageReadBy(_ context.Context, peer telegram.InputPeer, _ int) ([]telegram.ReadReceipt, error) {
+	m.lastPeer = peer
+
+	return m.readReceipts, m.err
+}
+
+func (m *mockClient) SendContact(
+	_ context.Context, peer telegram.InputPeer, contact telegram.Contact, opts telegram.SendOpts,
+) (*telegram.Message, error) {
+	m.lastPeer = peer
+	m.lastContact = contact
+	m.lastSendOpts = opts
+
+	return m.message, m.err
+}
+
+func (m *mockClient) GetAllDrafts(_ context.Context) ([]telegram.Draft, error) {
+	return m.drafts, m.err
+}
+
+func (m *mockClient) DeleteProfilePhoto(_ context.Context) error {
+	m.profilePhotoGone = true
+
+	return m.err
+}
+
+func (m *mockClient) ListContacts(_ context.Context) ([]telegram.User, error) {
+	return m.users, m.err
+}
+
+func (m *mockClient) ImportContacts(
+	_ context.Context, contacts []telegram.PhoneContact,
+) (*telegram.ImportResult, error) {
+	m.lastImported = contacts
+
+	return m.importResult, m.err
+}
+
+func (m *mockClient) SearchPublic(_ context.Context, query string, limit int) ([]telegram.PeerInfo, error) {
+	m.lastQuery = query
+	m.lastSearchLimit = limit
+
+	return m.infos, m.err
+}
+
+func (m *mockClient) ReorderFolders(_ context.Context, folderIDs []int) error {
+	m.lastFolderOrder = folderIDs
+
+	return m.err
+}
+
 func (m *mockClient) GetMessageButtons(
 	_ context.Context, peer telegram.InputPeer, _ int,
 ) ([]telegram.MessageButton, error) {
@@ -776,41 +903,6 @@ func (m *mockClient) VotePoll(_ context.Context, peer telegram.InputPeer, _ int,
 	m.lastVote = indexes
 
 	return m.err
-}
-
-func (m *mockClient) UnpinAllMessages(_ context.Context, peer telegram.InputPeer, topicID int) error {
-	m.lastPeer = peer
-	m.unpinAllTopic = topicID
-	m.unpinAllCalls++
-
-	return m.err
-}
-
-func (m *mockClient) GetMessageLink(_ context.Context, peer telegram.InputPeer, _ int, thread bool) (string, error) {
-	m.lastPeer = peer
-	m.lastThread = thread
-
-	return m.messageLink, m.err
-}
-
-func (m *mockClient) GetMessageReadBy(_ context.Context, peer telegram.InputPeer, _ int) ([]telegram.ReadReceipt, error) {
-	m.lastPeer = peer
-
-	return m.readReceipts, m.err
-}
-
-func (m *mockClient) SendContact(
-	_ context.Context, peer telegram.InputPeer, contact telegram.Contact, opts telegram.SendOpts,
-) (*telegram.Message, error) {
-	m.lastPeer = peer
-	m.lastContact = contact
-	m.lastSendOpts = opts
-
-	return m.message, m.err
-}
-
-func (m *mockClient) GetAllDrafts(_ context.Context) ([]telegram.Draft, error) {
-	return m.drafts, m.err
 }
 
 func (m *mockClient) BanMember(_ context.Context, group, user telegram.InputPeer, untilDate int, unban bool) error {
@@ -865,95 +957,6 @@ func (m *mockClient) DeleteChatPhoto(_ context.Context, peer telegram.InputPeer)
 func (m *mockClient) DeleteForumTopic(_ context.Context, peer telegram.InputPeer, topicID int) error {
 	m.lastPeer = peer
 	m.deletedTopic = topicID
-
-	return m.err
-}
-
-func (m *mockClient) SendVoice(
-	_ context.Context, peer telegram.InputPeer, path string, opts *telegram.VoiceOpts,
-) (*telegram.Message, error) {
-	m.lastPeer = peer
-	m.lastVoicePath = path
-	m.lastVoiceOpts = *opts
-
-	return m.message, m.err
-}
-
-func (m *mockClient) GetMediaInfo(_ context.Context, peer telegram.InputPeer, _ int) (*telegram.MediaInfo, error) {
-	m.lastPeer = peer
-
-	return m.mediaInfo, m.err
-}
-
-func (m *mockClient) ViewMedia(
-	_ context.Context, peer telegram.InputPeer, _, maxBytes int,
-) (*telegram.ViewedImage, error) {
-	m.lastPeer = peer
-	m.lastViewLimit = maxBytes
-
-	return m.viewed, m.err
-}
-
-func (m *mockClient) InlineQuery(
-	_ context.Context, bot, peer telegram.InputPeer, query, _ string,
-) (*telegram.InlineResults, error) {
-	m.lastInlineBot = bot
-	m.lastPeer = peer
-	m.lastInlineQuery = query
-
-	return m.inlineResults, m.err
-}
-
-func (m *mockClient) SendInlineResult(
-	_ context.Context, peer telegram.InputPeer, queryID int64, resultID string, opts telegram.SendOpts,
-) (*telegram.Message, error) {
-	m.lastPeer = peer
-	m.lastQueryID = queryID
-	m.lastResultID = resultID
-	m.lastSendOpts = opts
-
-	return m.message, m.err
-}
-
-func (m *mockClient) GetPrivacy(_ context.Context, key string) (*telegram.PrivacySetting, error) {
-	m.lastQuery = key
-
-	return m.privacy, m.err
-}
-
-func (m *mockClient) SetPrivacy(_ context.Context, update *telegram.PrivacyUpdate) error {
-	m.lastPrivacyUpdate = update
-
-	return m.err
-}
-
-func (m *mockClient) DeleteProfilePhoto(_ context.Context) error {
-	m.profilePhotoGone = true
-
-	return m.err
-}
-
-func (m *mockClient) ListContacts(_ context.Context) ([]telegram.User, error) {
-	return m.users, m.err
-}
-
-func (m *mockClient) ImportContacts(
-	_ context.Context, contacts []telegram.PhoneContact,
-) (*telegram.ImportResult, error) {
-	m.lastImported = contacts
-
-	return m.importResult, m.err
-}
-
-func (m *mockClient) SearchPublic(_ context.Context, query string, limit int) ([]telegram.PeerInfo, error) {
-	m.lastQuery = query
-	m.lastSearchLimit = limit
-
-	return m.infos, m.err
-}
-
-func (m *mockClient) ReorderFolders(_ context.Context, folderIDs []int) error {
-	m.lastFolderOrder = folderIDs
 
 	return m.err
 }

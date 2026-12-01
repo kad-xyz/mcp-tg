@@ -297,28 +297,30 @@ func (NoopClient) SetDefaultSendAs(_ context.Context, _ telegram.InputPeer, _ *t
 	return nil
 }
 
-func (NoopClient) GetMessageButtons(_ context.Context, _ telegram.InputPeer, _ int) ([]telegram.MessageButton, error) {
-	return nil, nil
-}
-
-func (NoopClient) PressButton(_ context.Context, _ telegram.InputPeer, _, _, _ int) (*telegram.ButtonPress, error) {
-	return &telegram.ButtonPress{}, nil
-}
-
-func (NoopClient) GetBotInfo(_ context.Context, _ telegram.InputPeer) (*telegram.BotInfo, error) {
-	return &telegram.BotInfo{}, nil
-}
-
-func (NoopClient) SendPoll(_ context.Context, _ telegram.InputPeer, _ *telegram.PollOpts) (*telegram.Message, error) {
+func (NoopClient) SendVoice(
+	_ context.Context, _ telegram.InputPeer, _ string, _ *telegram.VoiceOpts,
+) (*telegram.Message, error) {
 	return &telegram.Message{}, nil
 }
 
-func (NoopClient) GetPoll(_ context.Context, _ telegram.InputPeer, _ int) (*telegram.Poll, error) {
-	return &telegram.Poll{}, nil
+func (NoopClient) GetMediaInfo(_ context.Context, _ telegram.InputPeer, _ int) (*telegram.MediaInfo, error) {
+	return &telegram.MediaInfo{}, nil
 }
 
-func (NoopClient) VotePoll(_ context.Context, _ telegram.InputPeer, _ int, _ []int) error {
-	return nil
+func (NoopClient) ViewMedia(_ context.Context, _ telegram.InputPeer, _, _ int) (*telegram.ViewedImage, error) {
+	return &telegram.ViewedImage{MimeType: "image/jpeg"}, nil
+}
+
+func (NoopClient) InlineQuery(
+	_ context.Context, _, _ telegram.InputPeer, _, _ string,
+) (*telegram.InlineResults, error) {
+	return &telegram.InlineResults{}, nil
+}
+
+func (NoopClient) SendInlineResult(
+	_ context.Context, _ telegram.InputPeer, _ int64, _ string, _ telegram.SendOpts,
+) (*telegram.Message, error) {
+	return &telegram.Message{}, nil
 }
 
 func (NoopClient) UnpinAllMessages(_ context.Context, _ telegram.InputPeer, _ int) error {
@@ -341,6 +343,58 @@ func (NoopClient) SendContact(
 
 func (NoopClient) GetAllDrafts(_ context.Context) ([]telegram.Draft, error) {
 	return nil, nil
+}
+
+func (NoopClient) GetPrivacy(_ context.Context, key string) (*telegram.PrivacySetting, error) {
+	return &telegram.PrivacySetting{Key: key, Value: telegram.PrivacyEverybody}, nil
+}
+
+func (NoopClient) SetPrivacy(_ context.Context, _ *telegram.PrivacyUpdate) error {
+	return nil
+}
+
+func (NoopClient) DeleteProfilePhoto(_ context.Context) error {
+	return nil
+}
+
+func (NoopClient) ListContacts(_ context.Context) ([]telegram.User, error) {
+	return nil, nil
+}
+
+func (NoopClient) ImportContacts(_ context.Context, _ []telegram.PhoneContact) (*telegram.ImportResult, error) {
+	return &telegram.ImportResult{}, nil
+}
+
+func (NoopClient) SearchPublic(_ context.Context, _ string, _ int) ([]telegram.PeerInfo, error) {
+	return nil, nil
+}
+
+func (NoopClient) ReorderFolders(_ context.Context, _ []int) error {
+	return nil
+}
+
+func (NoopClient) GetMessageButtons(_ context.Context, _ telegram.InputPeer, _ int) ([]telegram.MessageButton, error) {
+	return nil, nil
+}
+
+func (NoopClient) PressButton(_ context.Context, _ telegram.InputPeer, _, _, _ int) (*telegram.ButtonPress, error) {
+	return &telegram.ButtonPress{}, nil
+}
+
+func (NoopClient) GetBotInfo(_ context.Context, _ telegram.InputPeer) (*telegram.BotInfo, error) {
+	return &telegram.BotInfo{}, nil
+}
+
+func (NoopClient) SendPoll(_ context.Context, _ telegram.InputPeer, _ *telegram.PollOpts) (*telegram.Message, error) {
+	return &telegram.Message{}, nil
+}
+
+func (NoopClient) GetPoll(_ context.Context, _ telegram.InputPeer, _ int) (*telegram.Poll, error) {
+	return &telegram.Poll{}, nil
+}
+
+func (NoopClient) VotePoll(_ context.Context, _ telegram.InputPeer, _ int, _ []int) error {
+	return nil
 }
 
 func (NoopClient) BanMember(_ context.Context, _, _ telegram.InputPeer, _ int, _ bool) error {
@@ -374,59 +428,5 @@ func (NoopClient) DeleteChatPhoto(_ context.Context, _ telegram.InputPeer) error
 }
 
 func (NoopClient) DeleteForumTopic(_ context.Context, _ telegram.InputPeer, _ int) error {
-	return nil
-}
-
-func (NoopClient) SendVoice(
-	_ context.Context, _ telegram.InputPeer, _ string, _ *telegram.VoiceOpts,
-) (*telegram.Message, error) {
-	return &telegram.Message{}, nil
-}
-
-func (NoopClient) GetMediaInfo(_ context.Context, _ telegram.InputPeer, _ int) (*telegram.MediaInfo, error) {
-	return &telegram.MediaInfo{}, nil
-}
-
-func (NoopClient) ViewMedia(_ context.Context, _ telegram.InputPeer, _, _ int) (*telegram.ViewedImage, error) {
-	return &telegram.ViewedImage{MimeType: "image/jpeg"}, nil
-}
-
-func (NoopClient) InlineQuery(
-	_ context.Context, _, _ telegram.InputPeer, _, _ string,
-) (*telegram.InlineResults, error) {
-	return &telegram.InlineResults{}, nil
-}
-
-func (NoopClient) SendInlineResult(
-	_ context.Context, _ telegram.InputPeer, _ int64, _ string, _ telegram.SendOpts,
-) (*telegram.Message, error) {
-	return &telegram.Message{}, nil
-}
-
-func (NoopClient) GetPrivacy(_ context.Context, key string) (*telegram.PrivacySetting, error) {
-	return &telegram.PrivacySetting{Key: key, Value: telegram.PrivacyEverybody}, nil
-}
-
-func (NoopClient) SetPrivacy(_ context.Context, _ *telegram.PrivacyUpdate) error {
-	return nil
-}
-
-func (NoopClient) DeleteProfilePhoto(_ context.Context) error {
-	return nil
-}
-
-func (NoopClient) ListContacts(_ context.Context) ([]telegram.User, error) {
-	return nil, nil
-}
-
-func (NoopClient) ImportContacts(_ context.Context, _ []telegram.PhoneContact) (*telegram.ImportResult, error) {
-	return &telegram.ImportResult{}, nil
-}
-
-func (NoopClient) SearchPublic(_ context.Context, _ string, _ int) ([]telegram.PeerInfo, error) {
-	return nil, nil
-}
-
-func (NoopClient) ReorderFolders(_ context.Context, _ []int) error {
 	return nil
 }

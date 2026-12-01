@@ -177,6 +177,6 @@ nav:
       - Resources and Prompts: guides/resources.md
       - Posting as a channel: guides/send-as.md
       - Reactions: guides/reactions.md
-      - Bots and Polls: guides/bots.md
       - Privacy: guides/privacy.md
+      - Bots and Polls: guides/bots.md
   - Building: building.md

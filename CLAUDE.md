@@ -82,14 +82,14 @@ internal/telegram/           Telegram abstraction layer
   markdown_lint.go           LooksLikeMarkdown — plain-mode lint approximating what the parser would transform
   invite_link.go             Invite links: the primary link read from the full chat, plus list, create and revoke
   send_as.go                 send_as identity: GetSendAs, SetDefaultSendAs, peer-cache seeding
-  subscriptions.go           SubscriptionBroker: routes new-message updates to watching resource URIs (ResourceUpdater sink) and wakes tg_messages_wait listeners
-  peer_allowlist.go          PeerAllowlist: Client decorator enforcing TELEGRAM_ALLOWED_PEERS
+  media_extra.go             Voice/video-note sends, media metadata, in-memory image view (ViewMedia), inline bot query/send
+  message_utils.go           Message link, read receipts, unpin-all, all drafts, contact cards
+  account.go                 Privacy settings (privacyKeys table), profile photo removal, public search, contact list/import, folder order
   buttons.go                 Message keyboards (inline + reply) and bot info: GetMessageButtons, PressButton, GetBotInfo
   polls.go                   Polls: SendPoll, GetPoll, VotePoll
-  message_utils.go           Message link, read receipts, unpin-all, all drafts, contact cards
   group_admin.go             Bans, invite preview/join, supergroup upgrade, forum toggle, topic delete, admin log, chat photo removal
-  media_extra.go             Voice/video-note sends, media metadata, in-memory image view (ViewMedia), inline bot query/send
-  account.go                 Privacy settings (privacyKeys table), profile photo removal, public search, contact list/import, folder order
+  subscriptions.go           SubscriptionBroker: routes new-message updates to watching resource URIs (ResourceUpdater sink) and wakes tg_messages_wait listeners
+  peer_allowlist.go          PeerAllowlist: Client decorator enforcing TELEGRAM_ALLOWED_PEERS
 internal/tools/              MCP tool handlers (112 tools)
   annotations.go             Tool annotation helpers (readOnly, idempotent, write, destructive)
   errors.go                  Error sentinels
